@@ -68,7 +68,7 @@ export default function AllTrendsPage() {
 
   const analyzeOverall = () => {
     if (allTrends.length === 0) return "No trends available. Click 'Fetch Now' to get latest data.";
-    const platforms = [...new Set(allTrends.map((t: any) => t.platform))];
+    const platforms = Array.from(new Set(allTrends.map((t: any) => t.platform)));
     const categories = allTrends.map((t: any) => (t.rawMeta as any)?.category || t.tags[0]).filter(Boolean);
     const topCategory = categories[0] || "General";
     return `${allTrends.length} total trends across ${platforms.length} platforms. ${topCategory} is the hottest topic. Cross-platform momentum building.`;
