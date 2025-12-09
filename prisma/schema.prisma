@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ContentItem {
+  id             String   @id @default(cuid())
+  platform       String   // "youtube" | "reddit" | "pinterest" | "google_trends"
+  externalId     String
+  title          String
+  description    String?
+  thumbnailUrl   String?
+  tags           Json?
+  language       String?
+  region         String?
+  publishedAt    DateTime
+  rawMeta        Json?
+  createdAt      DateTime @default(now())
+
+  embedding      ContentEmbedding?
+  clusterItems   TrendClusterItem[]
+
+  @@unique([platform, externalId])
+}
+
+model ContentEmbedding {
+  id                String       @id @default(cuid())
+  contentItemId     String       @unique
+  contentItem       ContentItem  @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  textEmbedding     Json         // Store as JSON array for now
+  imageEmbedding    Json?
+  combinedEmbedding Json
+}
+
+model TrendCluster {
+  id                  String               @id @default(cuid())
+  label               String
+  keywords            Json                 // string[]
+  primaryPlatforms    Json                 // string[]
+  regions             Json                 // string[]
+  colorPalette        Json?                // hex codes
+  exampleContentIds   Json?                // string[]
+  createdAt           DateTime             @default(now())
+  
+  timeSeries          ClusterTimeSeries[]
+  campaignIdeas       CampaignIdea[]
+  contentItems        TrendClusterItem[]
+}
+
+model TrendClusterItem {
+  id            String        @id @default(cuid())
+  clusterId     String
+  contentItemId String
+  cluster       TrendCluster  @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  contentItem   ContentItem   @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+
+  @@unique([clusterId, contentItemId])
+}
+
+model ClusterTimeSeries {
+  id                String       @id @default(cuid())
+  clusterId         String
+  cluster           TrendCluster @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  date              DateTime
+  popularityScore   Float
+  forecastNext7Days Json?        // { "2025-12-06": 0.75, ... }
+  viralScore        Float?       // 0–100
+  
+  @@unique([clusterId, date])
+}
+
+model Brand {
+  id             String          @id @default(cuid())
+  name           String
+  industry       String
+  targetAudience String
+  regions        Json
+  brandVoice     String
+  createdAt      DateTime        @default(now())
+  
+  campaignIdeas  CampaignIdea[]
+}
+
+model CampaignIdea {
+  id              String        @id @default(cuid())
+  brandId         String
+  clusterId       String
+  platform        String
+  viralScore      Float
+  ideaSummary     String
+  adCopy          String
+  reelScript      String
+  imagePrompt     String
+  createdAt       DateTime      @default(now())
+  
+  brand           Brand         @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  cluster         TrendCluster  @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+}
